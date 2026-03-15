@@ -1,43 +1,45 @@
 import { Panel, PanelGroup, PanelResizeHandle } from "react-resizable-panels";
 import { Toolbar } from "./toolbar/Toolbar";
-import { GraphPanel } from "./panels/GraphPanel";
-import { TablePanel } from "./panels/TablePanel";
-import { SourcePanel } from "./panels/SourcePanel";
-import { PropertiesPanel } from "./panels/PropertiesPanel";
+import { PageTabs } from "./PageTabs";
+import { WorldMapPage } from "./pages/WorldMapPage";
+import { ThingsPage } from "./pages/ThingsPage";
+import { ScenesPage } from "./pages/ScenesPage";
+import { RulesPage } from "./pages/RulesPage";
+import { SourcePage } from "./pages/SourcePage";
+import { DetailPanel } from "./DetailPanel";
+import { useUIStore } from "@/store";
+
+const PAGE_COMPONENTS = {
+  worldMap: WorldMapPage,
+  things: ThingsPage,
+  scenes: ScenesPage,
+  rules: RulesPage,
+  source: SourcePage,
+} as const;
 
 export function Shell() {
+  const activePage = useUIStore((s) => s.activePage);
+  const detailPanelOpen = useUIStore((s) => s.detailPanelOpen);
+  const ActivePage = PAGE_COMPONENTS[activePage];
+
   return (
     <div style={{ height: "100%", display: "flex", flexDirection: "column" }}>
       <Toolbar />
+      <PageTabs />
       <div style={{ flex: 1, overflow: "hidden" }}>
-        <PanelGroup direction="horizontal">
-          {/* Left: Graph + Table stacked */}
-          <Panel defaultSize={40} minSize={20}>
-            <PanelGroup direction="vertical">
-              <Panel defaultSize={60} minSize={20}>
-                <GraphPanel />
-              </Panel>
-              <PanelResizeHandle style={handleStyleH} />
-              <Panel defaultSize={40} minSize={15}>
-                <TablePanel />
-              </Panel>
-            </PanelGroup>
-          </Panel>
-
-          <PanelResizeHandle style={handleStyleV} />
-
-          {/* Center: Source */}
-          <Panel defaultSize={40} minSize={20}>
-            <SourcePanel />
-          </Panel>
-
-          <PanelResizeHandle style={handleStyleV} />
-
-          {/* Right: Properties */}
-          <Panel defaultSize={20} minSize={15}>
-            <PropertiesPanel />
-          </Panel>
-        </PanelGroup>
+        {detailPanelOpen ? (
+          <PanelGroup direction="horizontal">
+            <Panel defaultSize={70} minSize={40}>
+              <ActivePage />
+            </Panel>
+            <PanelResizeHandle style={handleStyle} />
+            <Panel defaultSize={30} minSize={20}>
+              <DetailPanel />
+            </Panel>
+          </PanelGroup>
+        ) : (
+          <ActivePage />
+        )}
       </div>
       <div style={statusBarStyle}>
         Goshen v0.1.0 — Inform 7 IDE
@@ -46,16 +48,10 @@ export function Shell() {
   );
 }
 
-const handleStyleV: React.CSSProperties = {
+const handleStyle: React.CSSProperties = {
   width: "4px",
   background: "var(--border)",
   cursor: "col-resize",
-};
-
-const handleStyleH: React.CSSProperties = {
-  height: "4px",
-  background: "var(--border)",
-  cursor: "row-resize",
 };
 
 const statusBarStyle: React.CSSProperties = {

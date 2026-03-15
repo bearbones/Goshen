@@ -1,36 +1,42 @@
 import { create } from "zustand";
 import type { EntityId } from "@/domain";
 
-export type ActivePanel = "graph" | "table" | "source" | "properties";
+/** Top-level pages the user can navigate between */
+export type Page = "worldMap" | "things" | "scenes" | "rules" | "source";
 
 export interface UIState {
-  activePanel: ActivePanel;
+  activePage: Page;
   selectedEntityIds: EntityId[];
+  detailPanelOpen: boolean;
   compiledSource: string | null;
 
-  setActivePanel: (panel: ActivePanel) => void;
+  setActivePage: (page: Page) => void;
   selectEntities: (ids: EntityId[]) => void;
+  selectEntity: (id: EntityId) => void;
   toggleEntitySelection: (id: EntityId) => void;
   clearSelection: () => void;
+  setDetailPanelOpen: (open: boolean) => void;
   setCompiledSource: (source: string | null) => void;
 }
 
 export const useUIStore = create<UIState>()((set) => ({
-  activePanel: "graph",
+  activePage: "worldMap",
   selectedEntityIds: [],
+  detailPanelOpen: false,
   compiledSource: null,
 
-  setActivePanel: (panel) => set({ activePanel: panel }),
-  selectEntities: (ids) => set({ selectedEntityIds: ids }),
+  setActivePage: (page) => set({ activePage: page, selectedEntityIds: [], detailPanelOpen: false }),
+  selectEntities: (ids) => set({ selectedEntityIds: ids, detailPanelOpen: ids.length > 0 }),
+  selectEntity: (id) => set({ selectedEntityIds: [id], detailPanelOpen: true }),
   toggleEntitySelection: (id) =>
     set((state) => {
       const exists = state.selectedEntityIds.includes(id);
-      return {
-        selectedEntityIds: exists
-          ? state.selectedEntityIds.filter((eid) => eid !== id)
-          : [...state.selectedEntityIds, id],
-      };
+      const next = exists
+        ? state.selectedEntityIds.filter((eid) => eid !== id)
+        : [...state.selectedEntityIds, id];
+      return { selectedEntityIds: next, detailPanelOpen: next.length > 0 };
     }),
-  clearSelection: () => set({ selectedEntityIds: [] }),
+  clearSelection: () => set({ selectedEntityIds: [], detailPanelOpen: false }),
+  setDetailPanelOpen: (open) => set({ detailPanelOpen: open }),
   setCompiledSource: (source) => set({ compiledSource: source }),
 }));
